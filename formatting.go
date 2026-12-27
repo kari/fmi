@@ -48,6 +48,12 @@ func formatCloudCover(output io.Writer, o Observations) {
 	}
 }
 
+func formatPresentWeather(output io.Writer, o Observations) {
+	if weather, ok := presentWeather(o.PresentWeather); ok {
+		fmt.Fprintf(output, ", %s", weather)
+	}
+}
+
 func formatWindSpeed(output io.Writer, o Observations) {
 	ws := o.WindSpeed
 	if math.IsNaN(ws) {
@@ -155,6 +161,83 @@ func cloudCover(d float64) (string, bool) {
 		return "taivas ei näy", true
 	}
 	return "", false
+}
+
+// presentWeathers has the textual format of the present weather codes (wawa)
+// that FMI uses, shortened from the definitions at
+// https://www.ilmatieteenlaitos.fi/latauspalvelun-pikaohje
+//
+// Codes 20-25 mean that it has rained or there has been fog during the
+// past hour, but not at the time of the observation. The code 0 (no
+// significant weather) is left out on purpose.
+var presentWeathers = map[int]string{
+	4:  "auerta, savua tai pölyä 🌫️",
+	5:  "auerta, savua tai pölyä (näkyvyys alle 1 km) 🌫️",
+	10: "utua 🌫️",
+
+	20: "sumua edellisen tunnin aikana 🌫️",
+	21: "sadetta edellisen tunnin aikana 🌧️",
+	22: "tihkusadetta tai lumijyväsiä edellisen tunnin aikana 🌧️",
+	23: "vesisadetta edellisen tunnin aikana 🌧️",
+	24: "lumisadetta edellisen tunnin aikana 🌨️",
+	25: "jäätävää vesisadetta tai tihkua edellisen tunnin aikana 🧊",
+
+	30: "sumua 🌫️",
+	31: "sumua tai jääsumua hattaroina 🌫️",
+	32: "ohentunutta sumua tai jääsumua 🌫️",
+	33: "sumua tai jääsumua 🌫️",
+	34: "muodostunutta tai sakeutunutta sumua tai jääsumua 🌫️",
+
+	40: "sadetta 🌧️",
+	41: "heikkoa tai kohtalaista sadetta 🌧️",
+	42: "kovaa sadetta 🌧️",
+
+	50: "tihkusadetta 🌧️",
+	51: "heikkoa tihkua 🌧️",
+	52: "kohtalaista tihkua 🌧️",
+	53: "kovaa tihkua 🌧️",
+	54: "heikkoa jäätävää tihkua 🧊",
+	55: "kohtalaista jäätävää tihkua 🧊",
+	56: "kovaa jäätävää tihkua 🧊",
+
+	60: "vesisadetta 🌧️",
+	61: "heikkoa vesisadetta 🌧️",
+	62: "kohtalaista vesisadetta 🌧️",
+	63: "kovaa vesisadetta 🌧️",
+	64: "heikkoa jäätävää vesisadetta 🧊",
+	65: "kohtalaista jäätävää vesisadetta 🧊",
+	66: "kovaa jäätävää vesisadetta 🧊",
+	67: "heikkoa räntäsadetta 🌨️",
+	68: "kohtalaista tai kovaa räntäsadetta 🌨️",
+
+	70: "lumisadetta 🌨️",
+	71: "heikkoa lumisadetta 🌨️",
+	72: "kohtalaista lumisadetta 🌨️",
+	73: "tiheää lumisadetta 🌨️",
+	74: "heikkoa jääjyväsadetta 🌨️",
+	75: "kohtalaista jääjyväsadetta 🌨️",
+	76: "kovaa jääjyväsadetta 🌨️",
+	77: "lumijyväsiä 🌨️",
+	78: "jääkiteitä ❄️",
+
+	80: "kuuroja tai ajoittaista sadetta 🌦️",
+	81: "heikkoja vesikuuroja 🌦️",
+	82: "kohtalaisia vesikuuroja 🌦️",
+	83: "kovia vesikuuroja 🌦️",
+	84: "ankaria vesikuuroja 🌦️",
+	85: "heikkoja lumikuuroja 🌨️",
+	86: "kohtalaisia lumikuuroja 🌨️",
+	87: "kovia lumikuuroja 🌨️",
+	89: "raekuuroja 🧊",
+}
+
+// presentWeather converts the present weather code c to textual format.
+func presentWeather(c float64) (string, bool) {
+	if math.IsNaN(c) {
+		return "", false
+	}
+	weather, ok := presentWeathers[int(c)]
+	return weather, ok
 }
 
 // humidexScale converts humidex index h to a textual classification using

@@ -66,6 +66,8 @@ const (
 	paramSnowDepth     = "snow_aws"
 	paramCloudCover    = "n_man"
 	paramRadiation     = "glob_u"
+
+	paramPresentWeather = "wawa"
 )
 
 // Observations holds the weather measures of one station at one time.
@@ -86,6 +88,8 @@ type Observations struct {
 	SnowDepth     float64 // cm, -1 means no snow
 	CloudCover    float64 // 1/8, 9 means the sky is not visible
 	Radiation     float64 // W/m²
+
+	PresentWeather float64 // WMO code 00-99, 0 means no significant weather
 }
 
 // nanObservation returns an Observations where every measure is missing
@@ -102,6 +106,8 @@ func nanObservation() Observations {
 		SnowDepth:     math.NaN(),
 		CloudCover:    math.NaN(),
 		Radiation:     math.NaN(),
+
+		PresentWeather: math.NaN(),
 	}
 }
 
@@ -131,6 +137,8 @@ func (o *Observations) set(param string, value float64) {
 		o.CloudCover = value
 	case paramRadiation:
 		o.Radiation = value
+	case paramPresentWeather:
+		o.PresentWeather = value
 	}
 }
 
@@ -170,6 +178,7 @@ func (c Conditions) String() string {
 	fmt.Fprintf(&output, "Viimeisimmät säähavainnot paikassa %s: ", caser.String(strings.ToLower(c.Place)))
 	formatTemperature(&output, c.Observations)
 	formatCloudCover(&output, c.Observations)
+	formatPresentWeather(&output, c.Observations)
 	formatWindSpeed(&output, c.Observations)
 	formatHumidity(&output, c.Observations)
 	formatRain(&output, c.Observations)
@@ -302,6 +311,7 @@ func fetch(ctx context.Context, place string) (simpleFeatureCollection, error) {
 		paramCloudCover,
 		paramDewPoint,
 		paramRadiation,
+		paramPresentWeather,
 	}
 
 	q := url.Values{}

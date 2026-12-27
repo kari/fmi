@@ -53,6 +53,26 @@ func TestFormatCloudCover(t *testing.T) {
 	}
 }
 
+func TestFormatPresentWeather(t *testing.T) {
+	var tests = []struct {
+		obs Observations
+		s   string
+	}{
+		{Observations{PresentWeather: math.NaN()}, ""},
+		{Observations{PresentWeather: 0}, ""},
+		{Observations{PresentWeather: 61}, ", heikkoa vesisadetta 🌧️"},
+	}
+
+	buf := new(bytes.Buffer)
+	for _, test := range tests {
+		formatPresentWeather(buf, test.obs)
+		if buf.String() != test.s {
+			t.Errorf("got '%s', wanted '%s'", buf.String(), test.s)
+		}
+		buf.Reset()
+	}
+}
+
 func TestFormatWindSpeed(t *testing.T) {
 	var tests = []struct {
 		obs Observations
@@ -236,6 +256,31 @@ func TestCloudCover(t *testing.T) {
 		}
 		if ok != test.ok {
 			t.Errorf("cloudCover(%.f) = '%t'; want '%t'", test.d, ok, test.ok)
+		}
+	}
+}
+
+func TestPresentWeather(t *testing.T) {
+	var tests = []struct {
+		c  float64
+		s  string
+		ok bool
+	}{
+		{math.NaN(), "", false},
+		{-1, "", false},
+		{0, "", false},
+		{1, "", false},
+		{10, "utua 🌫️", true},
+		{24, "lumisadetta edellisen tunnin aikana 🌨️", true},
+		{65, "kohtalaista jäätävää vesisadetta 🧊", true},
+		{89, "raekuuroja 🧊", true},
+		{100, "", false},
+	}
+
+	for _, test := range tests {
+		s, ok := presentWeather(test.c)
+		if s != test.s || ok != test.ok {
+			t.Errorf("presentWeather(%v) = '%s', %v, wanted '%s', %v", test.c, s, ok, test.s, test.ok)
 		}
 	}
 }
